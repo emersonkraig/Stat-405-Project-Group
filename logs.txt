@@ -1,0 +1,28 @@
+Batch 0: 2005-2009
+Batch 5: 2010-2014
+Batch 10: 2015-2019
+Batch 15: 2020-2024
+
+Disk usage:
+JobID           JobName  MaxDiskRead MaxDiskWrite    AveDiskRead   AveDiskWrite 
+------------ ---------- ------------ ------------ -------------- -------------- 
+113380_0     download_+                                                         
+113380_0.ba+      batch    16188.47M    24529.32M      16188.47M      24529.32M 
+113380_5     download_+                                                         
+113380_5.ba+      batch    26941.47M    43812.55M      26941.47M      43812.55M 
+113380_10    download_+                                                         
+113380_10.b+      batch    19896.59M    30718.37M      19896.59M      30718.37M 
+113380_15    download_+                                                         
+113380_15.b+      batch    20190.60M    31146.48M      20190.60M      31146.48M 
+
+Memory usage:
+JobID           JobName      State     ReqMem     MaxRSS     AveRSS 
+------------ ---------- ---------- ---------- ---------- ---------- 
+113380_0     download_+  COMPLETED    126735M                       
+113380_0.ba+      batch  COMPLETED                 6696K      6696K 
+113380_5     download_+  COMPLETED    126735M                       
+113380_5.ba+      batch  COMPLETED                12624K     12624K 
+113380_10    download_+  COMPLETED    126735M                       
+113380_10.b+      batch  COMPLETED                12620K     12620K 
+113380_15    download_+  COMPLETED    126735M                       
+113380_15.b+      batch  COMPLETED                12752K     12752K 
