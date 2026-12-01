@@ -1,0 +1,29 @@
+---
+title: "project_model"
+output: html_document
+date: "2026-12-01"
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+```{r}
+df = read.csv("national_access_by_income.csv")
+head(df)
+
+model_no_w = lm(df$access_pct ~ df$income_band)
+summary(model_no_w)
+
+```
+```{r}
+model_no_i = lm(df$access_pct ~ df$worker_group)
+summary(model_no_i)
+```
+
+```{r}
+model_worker = lm(df$access_pct ~ df$income_band + df$worker_group)
+summary(model_worker)
+```
+
+
