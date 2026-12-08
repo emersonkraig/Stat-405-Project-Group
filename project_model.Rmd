@@ -26,4 +26,107 @@ model_worker = lm(df$access_pct ~ df$income_band + df$worker_group)
 summary(model_worker)
 ```
 
+```{r}
+df=read.csv("combined_housing.csv")
+head(df)
+
+dim(df)
+```
+
+### Logistic regression: has_internet vs income
+For all of the regression models, we can see in the output that all of the SE and p values are very small. This is likely due to the very large sample size, and thus means that small, insignificant differences could appear statistically significant. 
+
+```{r}
+# obtain the access percent
+# adjust the 2019 income data to be equal to 2024, approximately 1.227 adjustment factor
+df$income <- ifelse(df$period == 2019, df$income_adj * 1.227, df$income_adj)
+
+logistic_model <- glm(has_internet ~ income, data=df, family="binomial", weights=WGTP)
+summary(logistic_model)
+exp(coef(logistic_model))
+```
+This model evaluates the relationship between inflation-adjusted household income (in 2024 USD) and household internet access. We can observe from the estimate (1.757e-05) and odds ratio (1.000018/dollar) that household income is positively associated with internet access. The odds ratio means that for each $1 increase in annual household income, the odds of having internet is multiplied by 1.000018, and increase of 0.0018%. If we scale this odds ratio to \$10,000, we observe that each additional \$10,000 in annual household income multiples the odds of having internet by 1.000018e10000 = 1.197, which is 19.7%.
+
+Additionally, the baseline odds of having internet access can be observed from the estimate (9.664e-01) and odds ratio (2.628). This means that at an income of $0, the odds of having internet access are 2.63:1. These odds grow as the household income increases: for example, if the income increases to \$10,000, the odds are 2.63 * 1.197 = 3.15 (3.15:1).
+
+
+### Logistic regression: has_internet vs income * period
+Period: 2019 or 2024 datasets 
+We didn't talk about this before, so we don't need to include it 
+```{r}
+df$period <- factor(df$period)
+logistic_model2 <- glm(has_internet ~ income * period, data=df, family="binomial", weights=WGTP)
+summary(logistic_model2)
+exp(coef(logistic_model2))
+```
+
+This model evaluates the relationship between inflation-adjusted household income (in 2024 USD) and internet access between baseline period of 2019 and 2024. 
+
+We can observe from the main period effect coefficient (9.068e-01) and odds ratio (2.476/dollar) that the baseline odds of having internet access at \$0 income increased by a factor of 2.476. 
+
+Additionally, the baseline odds of having internet access in 2019 can be observed from the estimate (5.654e-01) and odds ratio (1.760/dollar). This means that at an income of $0, the odds of having internet access are 1.76:1. 
+
+The interaction effect coefficient (-9.137e-07) and odds ratio (0.9999991/dollar). The negative interaction term indicates that the link between income and internet access weakened slightly in 2024. 
+
+### Logistic regression: workers in household
+
+We don't necessarily need these in the report, but we had mentioned it in the presentation.
+
+```{r}
+df$WIF <- factor(df$WIF)
+logistic_model3 <- glm(has_internet ~ WIF, data=df, family="binomial", weights=WGTP)
+summary(logistic_model3)
+exp(coef(logistic_model3))
+```
+
+```{r}
+logistic_confounded <- glm(has_internet ~ income + WIF, data = df, family = "binomial", weights = WGTP)
+summary(logistic_confounded)
+exp(coef(logistic_confounded))
+```
+
+### Spearman correlation & AUC
+```{r}
+library(data.table)
+
+d <- fread("combined_housing.csv")
+d[, income := ifelse(period == 2019, income_adj * 1.227, income_adj)]  # 2024 $
+
+# Weighted Spearman + AUC for a binary outcome, handling ties in income
+wstats <- function(income, y, w) {
+  u <- data.table(income, y, w)[, .(w = sum(w), wy = sum(w * y)), by = income][order(income)]
+  u[, rx := cumsum(w) - w / 2]                 # weighted mid-rank of income
+  W <- sum(u$w); W1 <- sum(u$wy); W0 <- W - W1
+  r0 <- W0 / 2; r1 <- W0 + W1 / 2              # mid-ranks of y = 0 and y = 1
+  mx <- sum(u$w * u$rx) / W
+  my <- (W0 * r0 + W1 * r1) / W
+  cov <- sum(u$rx * (u$wy * r1 + (u$w - u$wy) * r0)) / W - mx * my
+  vx  <- sum(u$w * u$rx^2) / W - mx^2
+  vy  <- (W0 * r0^2 + W1 * r1^2) / W - my^2
+  auc <- (sum(u$wy * u$rx) / W1 - W1 / 2) / W0
+  c(spearman = cov / sqrt(vx * vy), auc = auc)
+}
+
+# Pooled and by period
+wstats(d$income, d$has_internet, d$WGTP)
+d[, as.list(wstats(income, has_internet, WGTP)), by = period]
+```
+Weighted Spearman correlation helps us measure the strength and direction of the relationship. It can help us evaluate if higher ranked incomes do consistently align with having internet access, without being skewed by extreme outliers.
+
+Both periods' values are positive, which does confirm that higher-income households are more likely to have internet access in both year ranges. The value is a bit lower than maybe desired (as the range is  0 to +1) since we are correlating a continuous variable with a binary variable.
+
+The 2024 period may have a lower correlation as there may have been increased internet adoption between 2020-2024. Since more will then have the "1" value for has_internet, it's considered to have less correlation.
+
+The AUC converts the household income into ranks to determine how well income separates households with internet from those without internet. We can interpret the values as: if we picked a household with internet and one without randomly, the household with internet had the higher income 77.09% of the time in 2019. In 2024, it would be 76.63%. The separation of households with/without internet by income was thus strong.
+
+### Confidence intervals
+```{r}
+set.seed(1)
+s <- d[sample(.N, 1e6)]                    # 1M-household subsample
+boot <- t(replicate(200, {
+  b <- s[sample(.N, replace = TRUE)]
+  wstats(b$income, b$has_internet, b$WGTP)
+}))
+apply(boot, 2, quantile, probs = c(0.025, 0.975))
+```
 
